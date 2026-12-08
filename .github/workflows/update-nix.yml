@@ -14,6 +14,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
 
       - name: Get release version
         id: release
@@ -76,8 +78,14 @@ jobs:
           git checkout -b "$branch"
           git add nix/package.nix
           git commit -m "nix: update to ${version}"
-          git push origin "$branch"
+          # Bot-owned branch: overwrite leftovers from earlier runs of the same version.
+          git push --force origin "$branch"
 
+          if [ "$(gh pr view "$branch" --json state -q .state 2>/dev/null)" = "OPEN" ]; then
+            echo "PR for $branch already open; force-push updated it."
+            exit 0
+          fi
           gh pr create \
+            --head "$branch" \
             --title "nix: update to ${version}" \
             --body "Automated bump of the Nix package to v${version}."
