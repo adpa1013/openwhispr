@@ -4,6 +4,10 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Release tag to package (default: latest release)"
+        required: false
 
 permissions:
   contents: write
@@ -23,9 +27,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           EVENT_NAME: ${{ github.event_name }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
           if [ "$EVENT_NAME" = "release" ]; then
             version="$RELEASE_TAG"
+          elif [ -n "$INPUT_VERSION" ]; then
+            version="$INPUT_VERSION"
           else
             version=$(gh release view --json tagName -q .tagName)
           fi
